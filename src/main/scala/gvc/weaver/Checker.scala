@@ -531,6 +531,30 @@ object Checker {
             getTemporaryOwnedFields),
           context
         )
+        // case match with the quantifier expression before falling to the CheckExpression case match
+      case forall: CheckExpression.ForAll => {
+        val varname = context.method.addVar(forall.vartype, forall.varname)
+        val varOp = new IR.Assign(varname, forall.lower.toIR(context.program, context.method, returnValue))
+        val condOp = new IR.Binary(IR.BinaryOp.LessOrEqual, varname, forall.upper.toIR(context.program, context.method, returnValue))
+        var loopOp = new IR.While(condOp, new IR.BoolLit(true))
+
+
+        val assertOp = new IR.Assert(forall.body.toIR(context.program, context.method, returnValue), IR.AssertKind.Imperative)
+        val incrExpr = new IR.Binary(IR.BinaryOp.Add, varname, new IR.IntLit(1))
+        val updateOp = new IR.Assign(varname, incrExpr)
+
+        var body = List.empty[IR.Op]
+        body :+= assertOp
+        body :+= updateOp
+
+        loopOp = loopOp.copy(new IR.BoolLit(true), body)
+
+        var forallCheck = Seq.empty[IR.Op]
+        forallCheck :+= varOp
+        forallCheck :+= loopOp
+
+        forallCheck
+      }
       case expr: CheckExpression =>
         Seq(
           new IR.Assert(
