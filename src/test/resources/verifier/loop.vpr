@@ -1,0 +1,36 @@
+field Box$value: Int
+
+field _ptr_int$value: Int
+
+method fact(box: Ref)
+  requires ? && true
+  ensures ? && true
+{
+  var total: Int
+  var _: Ref
+  total := 1
+  while (box.Box$value > 1)
+    invariant acc(box.Box$value, write) 
+  {
+    total := total * box.Box$value
+    box.Box$value := box.Box$value - 1
+    _ := new(_ptr_int$value)
+  }
+  box.Box$value := total
+}
+
+method main() returns ($result: Int)
+  requires true
+  ensures ? && true
+{
+  var box: Ref
+  var _result$: Int
+  box := new(Box$value)
+  box.Box$value := 3
+  fact(box)
+  if (box.Box$value == 6) {
+    _result$ := 0
+  } else {
+    _result$ := -1}
+  $result := _result$
+}

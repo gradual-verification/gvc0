@@ -21,8 +21,8 @@ struct Test* createTest(struct OwnedFields* _ownedFields, int* _instanceCounter)
   _->_id = *_instanceCounter;
   *_instanceCounter = *_instanceCounter + 1;
   runtime_addAll(_tempFields, _->_id, 1);
-  runtime_assert(_tempFields, _ == NULL ? -1 : _->_id, 0, "No permission to access '_->value'");
-  runtime_add(_ownedFields, _ == NULL ? -1 : _->_id, 1, 0, "Invalid aliasing - '_->value' overlaps with existing permission");
+  runtime_assert(_tempFields, _ == NULL ? -1 : _->_id, 0, 1, 1, "No permission to access '_->value'");
+  runtime_add(_ownedFields, _ == NULL ? -1 : _->_id, 1, 0, 1, 1, "Invalid aliasing - '_->value' overlaps with existing permission");
   return _;
 }
 
@@ -30,10 +30,10 @@ int getValue(struct Test* test, struct OwnedFields* _ownedFields, int* _instance
 {
   struct OwnedFields* _tempFields = NULL;
   _tempFields = runtime_init();
-  runtime_assert(_ownedFields, test == NULL ? -1 : test->_id, 0, "No permission to access 'test->value'");
-  runtime_remove(_ownedFields, test == NULL ? -1 : test->_id, 0, "No permission to access 'test->value'");
-  runtime_add(_tempFields, test == NULL ? -1 : test->_id, 1, 0, "Invalid aliasing - 'test->value' overlaps with existing permission");
-  runtime_assert(_tempFields, test == NULL ? -1 : test->_id, 0, "No permission to access 'test->value'");
+  runtime_assert(_ownedFields, test == NULL ? -1 : test->_id, 0, 1, 1, "No permission to access 'test->value'");
+  runtime_remove(_ownedFields, test == NULL ? -1 : test->_id, 0, 1, 1, "No permission to access 'test->value'");
+  runtime_add(_tempFields, test == NULL ? -1 : test->_id, 1, 0, 1, 1, "Invalid aliasing - 'test->value' overlaps with existing permission");
+  runtime_assertAny(_tempFields, test == NULL ? -1 : test->_id, 0, "No permission to access 'test->value'");
   assert(true);
   return test->value;
 }

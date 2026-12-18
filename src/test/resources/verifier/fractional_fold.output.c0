@@ -1,0 +1,70 @@
+#use <runtime>
+struct Pair;
+
+struct Pair
+{
+  int a;
+  int _id;
+};
+
+void imprecise(struct Pair* p, struct OwnedFields* _ownedFields, int* _instanceCounter);
+int main();
+void precise(struct Pair* p, int* _instanceCounter);
+int readProd(struct Pair* p, int* _instanceCounter);
+int readSum(struct Pair* p, int* _instanceCounter);
+
+void imprecise(struct Pair* p, struct OwnedFields* _ownedFields, int* _instanceCounter)
+{
+  int _ = 0;
+  int _1 = 0;
+  runtime_assert(_ownedFields, p == NULL ? -1 : p->_id, 0, 1, 2, "No permission to access 'p->a'");
+  assert(!(p == NULL));
+  runtime_remove(_ownedFields, p->_id, 0, 1, 2, "No permission to access 'p->a'");
+  _ = readSum(p, _instanceCounter);
+  runtime_assert(_ownedFields, p == NULL ? -1 : p->_id, 0, 1, 4, "No permission to access 'p->a'");
+  assert(!(p == NULL));
+  runtime_remove(_ownedFields, p->_id, 0, 1, 4, "No permission to access 'p->a'");
+  _1 = readProd(p, _instanceCounter);
+}
+
+int main()
+{
+  struct Pair* p = NULL;
+  struct Pair* q = NULL;
+  struct OwnedFields* _ownedFields = NULL;
+  int* _instanceCounter = NULL;
+  _instanceCounter = alloc(int);
+  _ownedFields = runtime_init();
+  p = alloc(struct Pair);
+  p->_id = *_instanceCounter;
+  *_instanceCounter = *_instanceCounter + 1;
+  runtime_addAll(_ownedFields, p->_id, 1);
+  q = alloc(struct Pair);
+  q->_id = *_instanceCounter;
+  *_instanceCounter = *_instanceCounter + 1;
+  runtime_addAll(_ownedFields, q->_id, 1);
+  runtime_remove(_ownedFields, p->_id, 0, 1, 1, "No permission to access 'p->a'");
+  precise(p, _instanceCounter);
+  imprecise(q, _ownedFields, _instanceCounter);
+  return 0;
+}
+
+void precise(struct Pair* p, int* _instanceCounter)
+{
+  int _ = 0;
+  int _1 = 0;
+  int _2 = 0;
+  _ = readSum(p, _instanceCounter);
+  _1 = readProd(p, _instanceCounter);
+  _2 = readProd(p, _instanceCounter);
+}
+
+int readProd(struct Pair* p, int* _instanceCounter)
+{
+  return p->a;
+}
+
+int readSum(struct Pair* p, int* _instanceCounter)
+{
+  return p->a;
+}

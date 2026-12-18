@@ -1,0 +1,93 @@
+#use <runtime>
+struct Pair;
+
+struct Pair
+{
+  int a;
+  int _id;
+};
+
+void imprecise(struct Pair* p, int n, int d, struct OwnedFields* _ownedFields, int* _instanceCounter);
+int main();
+void precise(struct Pair* p, int* _instanceCounter);
+int readFrac(struct Pair* p, int n, int d, int* _instanceCounter);
+int readMixed(struct Pair* p, int k, int* _instanceCounter);
+void renamed(struct Pair* q, int x, int n, struct OwnedFields* _ownedFields, int* _instanceCounter);
+
+void imprecise(struct Pair* p, int n, int d, struct OwnedFields* _ownedFields, int* _instanceCounter)
+{
+  int _ = 0;
+  int _1 = 0;
+  runtime_assert(_ownedFields, p == NULL ? -1 : p->_id, 0, n, d, "No permission to access 'p->a'");
+  assert(n > 0);
+  assert(d >= n);
+  assert(!(p == NULL));
+  runtime_remove(_ownedFields, p->_id, 0, n, d, "No permission to access 'p->a'");
+  _ = readFrac(p, n, d, _instanceCounter);
+  runtime_assert(_ownedFields, p == NULL ? -1 : p->_id, 0, 1, 2, "No permission to access 'p->a'");
+  assert(!(p == NULL));
+  runtime_remove(_ownedFields, p->_id, 0, 4 + 4, 4 * 4, "No permission to access 'p->a'");
+  _1 = readMixed(p, 4, _instanceCounter);
+}
+
+int main()
+{
+  struct Pair* p = NULL;
+  struct Pair* q = NULL;
+  struct Pair* r = NULL;
+  struct OwnedFields* _ownedFields = NULL;
+  int* _instanceCounter = NULL;
+  _instanceCounter = alloc(int);
+  _ownedFields = runtime_init();
+  p = alloc(struct Pair);
+  p->_id = *_instanceCounter;
+  *_instanceCounter = *_instanceCounter + 1;
+  runtime_addAll(_ownedFields, p->_id, 1);
+  q = alloc(struct Pair);
+  q->_id = *_instanceCounter;
+  *_instanceCounter = *_instanceCounter + 1;
+  runtime_addAll(_ownedFields, q->_id, 1);
+  r = alloc(struct Pair);
+  r->_id = *_instanceCounter;
+  *_instanceCounter = *_instanceCounter + 1;
+  runtime_addAll(_ownedFields, r->_id, 1);
+  runtime_remove(_ownedFields, p->_id, 0, 1, 1, "No permission to access 'p->a'");
+  precise(p, _instanceCounter);
+  imprecise(q, 1, 2, _ownedFields, _instanceCounter);
+  renamed(r, 1, 2, _ownedFields, _instanceCounter);
+  return 0;
+}
+
+void precise(struct Pair* p, int* _instanceCounter)
+{
+  int _ = 0;
+  int _1 = 0;
+  _ = readFrac(p, 1, 2, _instanceCounter);
+  _1 = readMixed(p, 4, _instanceCounter);
+}
+
+int readFrac(struct Pair* p, int n, int d, int* _instanceCounter)
+{
+  return p->a;
+}
+
+int readMixed(struct Pair* p, int k, int* _instanceCounter)
+{
+  return p->a;
+}
+
+void renamed(struct Pair* q, int x, int n, struct OwnedFields* _ownedFields, int* _instanceCounter)
+{
+  int _ = 0;
+  int _1 = 0;
+  runtime_assert(_ownedFields, q == NULL ? -1 : q->_id, 0, x, n, "No permission to access 'q->a'");
+  assert(x > 0);
+  assert(n >= x);
+  assert(!(q == NULL));
+  runtime_remove(_ownedFields, q->_id, 0, x, n, "No permission to access 'q->a'");
+  _ = readFrac(q, x, n, _instanceCounter);
+  runtime_assert(_ownedFields, q == NULL ? -1 : q->_id, 0, x, n, "No permission to access 'q->a'");
+  assert(!(q == NULL));
+  runtime_remove(_ownedFields, q->_id, 0, x, n, "No permission to access 'q->a'");
+  _1 = readFrac(q, x, n, _instanceCounter);
+}

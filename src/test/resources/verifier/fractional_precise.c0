@@ -1,0 +1,56 @@
+struct Pair {
+  int a;
+  int b;
+};
+
+int readHalf(struct Pair *p)
+  //@requires acc(p->a, 1/2);
+  //@ensures true;
+{
+  return p->a;
+}
+
+int readQuarter(struct Pair *p)
+  //@requires acc(p->a, 1/4);
+  //@ensures true;
+{
+  return p->a;
+}
+
+int readTwo(struct Pair *p, struct Pair *q)
+  //@requires acc(p->a, 1/4) && acc(q->a, 1/2);
+  //@ensures true;
+{
+  return p->a + q->a;
+}
+
+void preciseSplit(struct Pair *p)
+  //@requires acc(p->a) && acc(p->b);
+  //@ensures acc(p->b);
+{
+  readHalf(p);
+  readQuarter(p);
+  readQuarter(p);
+  p->b = 5;
+}
+
+void impreciseSplit(struct Pair *p, struct Pair *q)
+  //@requires ?;
+  //@ensures true;
+{
+  readHalf(p);
+  readQuarter(p);
+  readTwo(p, q);
+}
+
+int main()
+  //@requires true;
+  //@ensures true;
+{
+  struct Pair *p = alloc(struct Pair);
+  struct Pair *q = alloc(struct Pair);
+  struct Pair *r = alloc(struct Pair);
+  preciseSplit(p);
+  impreciseSplit(q, r);
+  return 0;
+}

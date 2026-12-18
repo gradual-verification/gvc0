@@ -1,0 +1,61 @@
+field Pair$a: Int
+
+method imprecise(p: Ref, n: Int, d: Int)
+  requires ? && true
+  ensures true
+{
+  var _: Int
+  var _1: Int
+  _ := readFrac(p, n, d)
+  _1 := readMixed(p, 4)
+}
+
+method main() returns ($result: Int)
+  requires true
+  ensures true
+{
+  var p: Ref
+  var q: Ref
+  var r: Ref
+  p := new(Pair$a)
+  q := new(Pair$a)
+  r := new(Pair$a)
+  precise(p)
+  imprecise(q, 1, 2)
+  renamed(r, 1, 2)
+  $result := 0
+}
+
+method precise(p: Ref)
+  requires acc(p.Pair$a, write)
+  ensures true
+{
+  var _: Int
+  var _1: Int
+  _ := readFrac(p, 1, 2)
+  _1 := readMixed(p, 4)
+}
+
+method readFrac(p: Ref, n: Int, d: Int) returns ($result: Int)
+  requires n > 0 && d >= n && acc(p.Pair$a, n / d)
+  ensures true
+{
+  $result := p.Pair$a
+}
+
+method readMixed(p: Ref, k: Int) returns ($result: Int)
+  requires k > 1 && acc(p.Pair$a, (4 + k) / (k * 4))
+  ensures true
+{
+  $result := p.Pair$a
+}
+
+method renamed(q: Ref, x: Int, n: Int)
+  requires ? && true
+  ensures true
+{
+  var _: Int
+  var _1: Int
+  _ := readFrac(q, x, n)
+  _1 := readFrac(q, x, n)
+}

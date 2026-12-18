@@ -1,0 +1,61 @@
+struct Pair;
+
+struct Pair
+{
+  int a;
+};
+
+void imprecise(struct Pair* p);
+int main();
+void precise(struct Pair* p);
+int readProd(struct Pair* p);
+int readSum(struct Pair* p);
+
+void imprecise(struct Pair* p)
+  //@requires ?;
+  //@ensures true;
+{
+  int _ = 0;
+  int _1 = 0;
+  _ = readSum(p);
+  _1 = readProd(p);
+}
+
+int main()
+  //@requires true;
+  //@ensures true;
+{
+  struct Pair* p = NULL;
+  struct Pair* q = NULL;
+  p = alloc(struct Pair);
+  q = alloc(struct Pair);
+  precise(p);
+  imprecise(q);
+  return 0;
+}
+
+void precise(struct Pair* p)
+  //@requires acc(p->a);
+  //@ensures true;
+{
+  int _ = 0;
+  int _1 = 0;
+  int _2 = 0;
+  _ = readSum(p);
+  _1 = readProd(p);
+  _2 = readProd(p);
+}
+
+int readProd(struct Pair* p)
+  //@requires acc(p->a, 1 / 4);
+  //@ensures true;
+{
+  return p->a;
+}
+
+int readSum(struct Pair* p)
+  //@requires acc(p->a, 1 / 2);
+  //@ensures true;
+{
+  return p->a;
+}

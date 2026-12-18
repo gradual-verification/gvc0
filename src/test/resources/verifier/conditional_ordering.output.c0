@@ -31,8 +31,8 @@ void appendLemmaAfterLoopBody(struct Node* a, struct Node* b, struct Node* c, in
     {
       if (_cond && _cond1 && _cond1 && !_cond2)
       {
-        runtime_assert(_ownedFields, a == NULL ? -1 : a->_id, 1, "No permission to access 'a->next'");
-        runtime_assert(_ownedFields, a == NULL ? -1 : a->_id, 0, "No permission to access 'a->val'");
+        runtime_assertAny(_ownedFields, a == NULL ? -1 : a->_id, 1, "No permission to access 'a->next'");
+        runtime_assertAny(_ownedFields, a == NULL ? -1 : a->_id, 0, "No permission to access 'a->val'");
       }
       appendLemmaAfterLoopBody(a->next, b, c, a->val, bVal, cVal, _ownedFields, _instanceCounter);
     }

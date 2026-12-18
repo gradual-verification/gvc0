@@ -1,0 +1,33 @@
+struct Test {
+  int value;
+};
+
+void useHalf(struct Test *t)
+  //@requires acc(t->value, 1/2);
+  //@ensures true;
+{
+  int v = t->value;
+}
+
+void test(struct Test *t)
+  //@requires ?;
+  //@ensures true;
+{
+  useHalf(t);
+  useHalf(t);
+}
+
+struct Test* create()
+  //@requires true;
+  //@ensures acc(\result->value);
+{
+  return alloc(struct Test);
+}
+
+int main()
+  //@requires true;
+  //@ensures true;
+{
+  test(create());
+  return 0;
+}

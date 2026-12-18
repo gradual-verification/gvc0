@@ -1,0 +1,15 @@
+//test type_error
+
+struct Test {
+  int value;
+};
+
+void test(struct Test *input)
+  /*@ requires acc(input->value, 3/4 + 1/2); @*/
+{
+}
+
+int main()
+{
+  return 0;
+}

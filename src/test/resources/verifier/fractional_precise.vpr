@@ -1,0 +1,64 @@
+field Pair$a: Int
+
+field Pair$b: Int
+
+method impreciseSplit(p: Ref, q: Ref)
+  requires ? && true
+  ensures true
+{
+  var _: Int
+  var _1: Int
+  var _2: Int
+  _ := readHalf(p)
+  _1 := readQuarter(p)
+  _2 := readTwo(p, q)
+}
+
+method main() returns ($result: Int)
+  requires true
+  ensures true
+{
+  var p: Ref
+  var q: Ref
+  var r: Ref
+  p := new(Pair$a, Pair$b)
+  q := new(Pair$a, Pair$b)
+  r := new(Pair$a, Pair$b)
+  preciseSplit(p)
+  impreciseSplit(q, r)
+  $result := 0
+}
+
+method preciseSplit(p: Ref)
+  requires acc(p.Pair$a, write) && acc(p.Pair$b, write)
+  ensures acc(p.Pair$b, write)
+{
+  var _: Int
+  var _1: Int
+  var _2: Int
+  _ := readHalf(p)
+  _1 := readQuarter(p)
+  _2 := readQuarter(p)
+  p.Pair$b := 5
+}
+
+method readHalf(p: Ref) returns ($result: Int)
+  requires acc(p.Pair$a, 1 / 2)
+  ensures true
+{
+  $result := p.Pair$a
+}
+
+method readQuarter(p: Ref) returns ($result: Int)
+  requires acc(p.Pair$a, 1 / 4)
+  ensures true
+{
+  $result := p.Pair$a
+}
+
+method readTwo(p: Ref, q: Ref) returns ($result: Int)
+  requires acc(p.Pair$a, 1 / 4) && acc(q.Pair$a, 1 / 2)
+  ensures true
+{
+  $result := p.Pair$a + q.Pair$a
+}

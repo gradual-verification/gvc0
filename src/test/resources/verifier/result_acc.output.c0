@@ -27,7 +27,7 @@ struct Test* getTestPrecise(int* _instanceCounter)
   struct OwnedFields* _ownedFields = NULL;
   _ownedFields = runtime_init();
   _ = getTest(_ownedFields, _instanceCounter);
-  runtime_assert(_ownedFields, _ == NULL ? -1 : _->_id, 0, "No permission to access '_->value'");
+  runtime_assert(_ownedFields, _ == NULL ? -1 : _->_id, 0, 1, 1, "No permission to access '_->value'");
   assert(!(_ == NULL));
   return _;
 }

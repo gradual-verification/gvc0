@@ -30,9 +30,9 @@ int main()
   _instanceCounter = alloc(int);
   _ownedFields = runtime_init();
   _ = create(_instanceCounter);
-  runtime_add(_ownedFields, _ == NULL ? -1 : _->_id, 1, 0, "Invalid aliasing - '_->value' overlaps with existing permission");
+  runtime_add(_ownedFields, _ == NULL ? -1 : _->_id, 1, 0, 1, 1, "Invalid aliasing - '_->value' overlaps with existing permission");
   _1 = create(_instanceCounter);
-  runtime_add(_ownedFields, _1 == NULL ? -1 : _1->_id, 1, 0, "Invalid aliasing - '_1->value' overlaps with existing permission");
+  runtime_add(_ownedFields, _1 == NULL ? -1 : _1->_id, 1, 0, 1, 1, "Invalid aliasing - '_1->value' overlaps with existing permission");
   test(_, _1, _ownedFields, _instanceCounter);
   return 0;
 }
@@ -41,14 +41,14 @@ void test(struct A* x, struct A* y, struct OwnedFields* _ownedFields, int* _inst
 {
   struct OwnedFields* _tempFields = NULL;
   _tempFields = runtime_init();
-  runtime_assert(_ownedFields, y == NULL ? -1 : y->_id, 0, "No permission to access 'y->value'");
-  runtime_assert(_ownedFields, x == NULL ? -1 : x->_id, 0, "No permission to access 'x->value'");
+  runtime_assert(_ownedFields, y == NULL ? -1 : y->_id, 0, 1, 1, "No permission to access 'y->value'");
+  runtime_assert(_ownedFields, x == NULL ? -1 : x->_id, 0, 1, 1, "No permission to access 'x->value'");
   assert(!(x == NULL));
   assert(!(y == NULL));
-  runtime_add(_tempFields, x == NULL ? -1 : x->_id, 1, 0, "Invalid aliasing - 'x->value' overlaps with existing permission");
-  runtime_add(_tempFields, y == NULL ? -1 : y->_id, 1, 0, "Invalid aliasing - 'y->value' overlaps with existing permission");
-  runtime_remove(_ownedFields, x->_id, 0, "No permission to access 'x->value'");
-  runtime_remove(_ownedFields, y->_id, 0, "No permission to access 'y->value'");
+  runtime_add(_tempFields, x == NULL ? -1 : x->_id, 1, 0, 1, 1, "Invalid aliasing - 'x->value' overlaps with existing permission");
+  runtime_add(_tempFields, y == NULL ? -1 : y->_id, 1, 0, 1, 1, "Invalid aliasing - 'y->value' overlaps with existing permission");
+  runtime_remove(_ownedFields, x->_id, 0, 1, 1, "No permission to access 'x->value'");
+  runtime_remove(_ownedFields, y->_id, 0, 1, 1, "No permission to access 'y->value'");
   test2(x, y, _instanceCounter);
 }
 

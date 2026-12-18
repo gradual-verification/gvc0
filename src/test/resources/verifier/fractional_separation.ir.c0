@@ -1,0 +1,43 @@
+struct Test;
+
+struct Test
+{
+  int value;
+};
+
+struct Test* create();
+void ensureSeparate(struct Test* a, struct Test* b);
+int main();
+void test(struct Test* a, struct Test* b);
+
+struct Test* create()
+  //@requires true;
+  //@ensures acc(\result->value);
+{
+  struct Test* _ = NULL;
+  _ = alloc(struct Test);
+  return _;
+}
+
+void ensureSeparate(struct Test* a, struct Test* b)
+  //@requires acc(a->value, 1 / 2) && acc(b->value, 1 / 2);
+  //@ensures true;
+{
+}
+
+int main()
+  //@requires true;
+  //@ensures true;
+{
+  struct Test* shared = NULL;
+  shared = create();
+  test(shared, shared);
+  return 0;
+}
+
+void test(struct Test* a, struct Test* b)
+  //@requires ?;
+  //@ensures true;
+{
+  ensureSeparate(a, b);
+}

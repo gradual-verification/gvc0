@@ -1,0 +1,53 @@
+#use <runtime>
+struct Test;
+
+struct Test
+{
+  int value;
+  int _id;
+};
+
+struct Test* create(int* _instanceCounter);
+int main();
+void test(struct Test* t, struct OwnedFields* _ownedFields, int* _instanceCounter);
+void useHalf(struct Test* t, int* _instanceCounter);
+
+struct Test* create(int* _instanceCounter)
+{
+  struct Test* _ = NULL;
+  _ = alloc(struct Test);
+  _->_id = *_instanceCounter;
+  *_instanceCounter = *_instanceCounter + 1;
+  return _;
+}
+
+int main()
+{
+  struct Test* _ = NULL;
+  struct OwnedFields* _ownedFields = NULL;
+  int* _instanceCounter = NULL;
+  _instanceCounter = alloc(int);
+  _ownedFields = runtime_init();
+  _ = create(_instanceCounter);
+  runtime_add(_ownedFields, _ == NULL ? -1 : _->_id, 1, 0, 1, 1, "Invalid aliasing - '_->value' overlaps with existing permission");
+  test(_, _ownedFields, _instanceCounter);
+  return 0;
+}
+
+void test(struct Test* t, struct OwnedFields* _ownedFields, int* _instanceCounter)
+{
+  runtime_assert(_ownedFields, t == NULL ? -1 : t->_id, 0, 1, 2, "No permission to access 't->value'");
+  assert(!(t == NULL));
+  runtime_remove(_ownedFields, t->_id, 0, 1, 2, "No permission to access 't->value'");
+  useHalf(t, _instanceCounter);
+  runtime_assert(_ownedFields, t == NULL ? -1 : t->_id, 0, 1, 2, "No permission to access 't->value'");
+  assert(!(t == NULL));
+  runtime_remove(_ownedFields, t->_id, 0, 1, 2, "No permission to access 't->value'");
+  useHalf(t, _instanceCounter);
+}
+
+void useHalf(struct Test* t, int* _instanceCounter)
+{
+  int v = 0;
+  v = t->value;
+}
