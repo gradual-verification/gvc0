@@ -569,7 +569,8 @@ object IRTransformer {
             case member: IR.Member => member
             case _                 => throw new TransformerException("Invalid acc() argument")
           },
-          acc.permission.map(transformExpr(_, scope)),
+          // Normalize the permissions first, then transform is called
+          acc.permission.map(perm => PermissionNormalizer.normalize(perm, transformExpr(_, scope))),
           acc
         )
 

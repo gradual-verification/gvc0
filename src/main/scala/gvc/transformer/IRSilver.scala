@@ -294,20 +294,14 @@ object IRSilver {
         Some(vpr.FullPerm()())
       )(getPosition(pred.resolved))
     
-    private def convertIntPermOperand(expr: IR.Expression): vpr.Exp = expr match {
-      case int: IR.IntLit   => vpr.IntLit(BigInt(int.value))(getPosition(int.resolved))
-      case v: IR.Var        => convertVar(v)
-      case _ =>
-        throw new IRException("Permission fraction operands must be integer literals or variables")
-    }
-    
     def convertPermission(perm: IR.Expression): vpr.Exp = perm match {
       case int: IR.IntLit if int.value == 1 =>
         vpr.FullPerm()()
       case bin: IR.Binary if bin.operator == IR.BinaryOp.Divide =>
+        // Enable fractions to handle any expression, not just literals
         vpr.FractionalPerm(
-          convertIntPermOperand(bin.left),
-          convertIntPermOperand(bin.right)
+          convertExpr(bin.left),
+          convertExpr(bin.right)
         )(getPosition(bin.resolved))
       case _ =>
         throw new IRException("Unsupported permission expression")

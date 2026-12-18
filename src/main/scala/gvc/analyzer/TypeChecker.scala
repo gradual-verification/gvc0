@@ -6,6 +6,7 @@ import gvc.analyzer.ComparisonOperation.LessThan
 import gvc.analyzer.ComparisonOperation.GreaterThan
 import gvc.analyzer.ComparisonOperation.GreaterThanOrEqualTo
 import gvc.analyzer.ComparisonOperation.LessThanOrEqualTo
+import viper.silver.utility.Common.Rational
 
 object TypeChecker {
   def check(program: ResolvedProgram, errors: ErrorSink): Unit = {
@@ -334,24 +335,57 @@ object TypeChecker {
     }
   }
 
-  def assertPermissionExpression(errors: ErrorSink, perm: ResolvedExpression): Unit = perm match {
-    case int: ResolvedInt =>
-      if (int.value != 1)
-        errors.error(perm, "Permission amount must be 1")
-    case arith: ResolvedArithmetic if arith.operation == ArithmeticOperation.Divide =>
-      assertType(errors, arith.left, IntType)
-      assertType(errors, arith.right, IntType)
-      (arith.left, arith.right) match {
-        case (l: ResolvedInt, r: ResolvedInt) =>
-          if (l.value <= 0 || r.value <= 0)
-            errors.error(perm, "Permission fraction must use positive integer literals")
-          else if (l.value > r.value)
-            errors.error(perm, "Permission fraction must not exceed 1")
-        case _ => ()
-      }
-    case _ =>
-      errors.error(perm, "Invalid permission amount")
-  }
+  // Before, only 1 or int / int were allowed, no 
+  // mathematical expressions or variables were supported.
+  // Ensure permissions only has literals and integer typed variables
+  // If permissions is all literals, compute the exact value and ensure validity
+  def assertPermissionExpression(errors: ErrorSink, perm: ResolvedExpression): Unit =
+    permissionVariables(perm) match {
+      case None            => errors.error(perm, "Invalid permission expression")
+      case Some(Nil)       => assertConstantPermission(errors, perm)
+      case Some(variables) =>
+        variables.foreach(assertType(errors, _, IntType))
+        if (hasDivisionByZero(perm))
+          errors.error(perm, "Invalid permission expression (division by zero)")
+    }
+  
+  // Makes a list of all valid variables (disregards literals)
+  // Used to ensure all variables are valid later
+  private def permissionVariables(expr: ResolvedExpression): Option[List[ResolvedVariableRef]] =
+    expr match {
+      case _: ResolvedInt                => Some(Nil) // Nil is an empty list
+      case variable: ResolvedVariableRef => Some(List(variable))
+      case arith: ResolvedArithmetic =>
+        for {
+          left <- permissionVariables(arith.left)
+          right <- permissionVariables(arith.right)
+        } yield left.concat(right)
+      case _ => None
+    }
+
+  // Do not apply this function to fractions within an expression 
+  // A 3/2 is not a valid int / int by itself but in an expression it could be valid
+  private def assertConstantPermission(errors: ErrorSink, perm: ResolvedExpression): Unit =
+    Permissions.evaluate(perm) match {
+      case None =>
+        errors.error(perm, "Invalid permission expression (division by zero)")
+      case Some(amount) if amount < Rational.zero || amount > Rational.one =>
+        errors.error(perm, s"Permission amount must be between 0 and 1, but was $amount")
+      case Some(amount) if !(amount.numerator.isValidInt && amount.denominator.isValidInt) =>
+        errors.error(perm, s"Permission amount $amount is too large to represent")
+      case Some(_) => ()
+    }
+
+  // Ensure no fractions can be divided by zero
+  private def hasDivisionByZero(expr: ResolvedExpression): Boolean =
+    expr match {
+      case arith: ResolvedArithmetic =>
+        val dividesByZero =
+          arith.operation == ArithmeticOperation.Divide &&
+            Permissions.evaluate(arith.right).contains(Rational.zero)
+        dividesByZero || hasDivisionByZero(arith.left) || hasDivisionByZero(arith.right)
+      case _ => false
+    }
 
   def assertEquivalent(errors: ErrorSink, left: ResolvedExpression, right: ResolvedExpression): Unit = {
     assertNonVoid(errors, left)

@@ -4,6 +4,14 @@ import scala.collection.mutable
 import gvc.transformer.IR
 import gvc.transformer.IRPrinter
 
+// Everything needed for runtime to find a field
+case class FieldAccess(
+  instanceId: IR.Expression, // objects runtime id
+  fieldIndex: IR.Expression, // which field?
+  numFields: IR.Expression,  // how many fields are there?
+  expression: String         // debugging output
+)
+
 sealed trait CheckMode {
   def prefix: String
   def perms: IR.Expression
@@ -12,10 +20,9 @@ sealed trait CheckMode {
 
   def visitPerm(
     runtime: CheckRuntime,
-    instanceId: IR.Expression,
-    fieldIndex: IR.Expression,
-    numFields: IR.Expression,
-    expression: String
+    field: FieldAccess,
+    permNum: IR.Expression,
+    permDenom: IR.Expression
   ): Seq[IR.Op]
 
   def visitBool(
@@ -31,13 +38,12 @@ case class AssertMode(val perms: IR.Expression) extends CheckMode {
 
   def visitPerm(
     runtime: CheckRuntime,
-    instanceId: IR.Expression,
-    fieldIndex: IR.Expression,
-    numFields: IR.Expression,
-    expression: String
+    field: FieldAccess,
+    permNum: IR.Expression,
+    permDenom: IR.Expression
   ): Seq[IR.Op] = {
-    val error = new IR.StringLit(s"No permission to access '$expression'")
-    val args = List(perms, instanceId, fieldIndex, error)
+    val error = new IR.StringLit(s"No permission to access '${field.expression}'")
+    val args = List(perms, field.instanceId, field.fieldIndex, permNum, permDenom, error)
     val invoke = new IR.Invoke(runtime.assert, args, None)
     Seq(invoke)
   }
@@ -51,10 +57,15 @@ case class AddMode(val perms: IR.Expression, val guarded: Boolean = true) extend
   def prefix = "add_"
   def withPerms(perms: IR.Expression): CheckMode = AddMode(perms)
 
-  def visitPerm(runtime: CheckRuntime, instanceId: IR.Expression, fieldIndex: IR.Expression, numFields: IR.Expression, expression: String): Seq[IR.Op] = {
+  def visitPerm(
+    runtime: CheckRuntime,
+    field: FieldAccess,
+    permNum: IR.Expression,
+    permDenom: IR.Expression
+  ): Seq[IR.Op] = {
     // TODO (?): We need to also add permissions required for framing
-    val error = new IR.StringLit(s"Invalid aliasing - '$expression' overlaps with existing permission")
-    val args = List(perms, instanceId, numFields, fieldIndex, error)
+    val error = new IR.StringLit(s"Invalid aliasing - '${field.expression}' overlaps with existing permission")
+    val args = List(perms, field.instanceId, field.numFields, field.fieldIndex, permNum, permDenom, error)
     val invoke = new IR.Invoke(runtime.add, args, None)
     Seq(invoke)
   }
@@ -69,19 +80,32 @@ case class RemoveMode(val perms: IR.Expression) extends CheckMode {
 
   def visitPerm(
     runtime: CheckRuntime,
-    instanceId: IR.Expression,
-    fieldIndex: IR.Expression,
-    numFields: IR.Expression,
-    expression: String
+    field: FieldAccess,
+    permNum: IR.Expression,
+    permDenom: IR.Expression
   ): Seq[IR.Op] = {
-    val error = new IR.StringLit(s"No permission to access '$expression'")
-    val args = List(perms, instanceId, fieldIndex, error)
+    val error = new IR.StringLit(s"No permission to access '${field.expression}'")
+    val args = List(perms, field.instanceId, field.fieldIndex, permNum, permDenom, error)
     val invoke = new IR.Invoke(runtime.remove, args, None)
     Seq(invoke)
   }
 
   def visitBool(runtime: CheckRuntime, value: IR.Expression): Seq[IR.Op] =
     Seq.empty
+}
+
+object CheckImplementation {
+  // turn IR permission amount into runtime amount
+  def splitPermission(
+    permission: Option[IR.Expression]
+  ): Option[(IR.Expression, IR.Expression)] =
+    permission.flatMap {
+      case int: IR.IntLit if int.value == 1 => None
+      case bin: IR.Binary if bin.operator == IR.BinaryOp.Divide =>
+        Some((bin.left, bin.right))
+      case p =>
+        throw new WeaverException(s"Unsupported permission expression: ${IRPrinter.print(p)}")
+    }
 }
 
 class CheckImplementation(
@@ -151,7 +175,8 @@ class CheckImplementation(
     case acc: IR.Accessibility =>
       acc.member match {
         case member: IR.FieldMember =>
-          translateFieldPermission(member, modes, context)
+          val permission = CheckImplementation.splitPermission(acc.permission.map(context.convert))
+          translateFieldPermission(member, modes, context, permission)
         case member =>
           throw new WeaverException(
             "Invalid member '" + IRPrinter.print(member) + "' in specification.")
@@ -204,11 +229,11 @@ class CheckImplementation(
     }
   }
 
-  def translateFieldPermission(
+  private def resolveFieldAccess(
     member: IR.FieldMember,
-    modes: List[CheckMode],
+    guarded: Boolean,
     context: SpecificationContext
-  ): Seq[IR.Op] = {
+  ): FieldAccess = {
     val converted = context.convert(member)
     val root = converted.root
     val struct = converted.field.struct match {
@@ -219,10 +244,9 @@ class CheckImplementation(
     }
 
     // Get the expression to access the instance ID
-    val guarded = modes.exists(_.guarded)
     val instanceId: IR.Expression =
       root.valueType match {
-        case None => 
+        case None =>
           // If valueType is not defined, there is a NULL dereference in
           // the expression, so we cannot compile it
           if (guarded)
@@ -240,7 +264,7 @@ class CheckImplementation(
           }
         }
       }
-    
+
     val fieldName = converted.field.name
     val fieldType = converted.field.valueType
     // TODO: Can we just use regular `indexOf`?
@@ -248,8 +272,34 @@ class CheckImplementation(
       f => f.name == fieldName && f.valueType == fieldType))
     val numFields = new IR.IntLit(struct.fields.length - 1)
     val expression = IRPrinter.print(converted)
-    
-    modes.flatMap(_.visitPerm(runtime, instanceId, fieldIndex, numFields, expression))
+
+    FieldAccess(instanceId, fieldIndex, numFields, expression)
+  }
+
+  //
+  def translateFieldPermission(
+    member: IR.FieldMember,
+    modes: List[CheckMode],
+    context: SpecificationContext,
+    permission: Option[(IR.Expression, IR.Expression)] = None
+  ): Seq[IR.Op] = {
+    val field = resolveFieldAccess(member, modes.exists(_.guarded), context)
+    val (permNum, permDenom) =
+      permission.getOrElse((new IR.IntLit(1), new IR.IntLit(1)))
+    OverflowGuard.check(permNum, permDenom) ++
+      modes.flatMap(_.visitPerm(runtime, field, permNum, permDenom))
+  }
+
+  // read only checks
+  def translateFieldAccessibility(
+    member: IR.FieldMember,
+    perms: IR.Expression,
+    context: SpecificationContext
+  ): Seq[IR.Op] = {
+    val field = resolveFieldAccess(member, guarded = true, context)
+    val error = new IR.StringLit(s"No permission to access '${field.expression}'")
+    val args = List(perms, field.instanceId, field.fieldIndex, error)
+    Seq(new IR.Invoke(runtime.assertAny, args, None))
   }
 
   def translatePredicateInstance(
@@ -290,6 +340,7 @@ class CheckImplementation(
     Seq(new IR.Invoke(runtime.init, Nil, Some(target)))
 
   def join(target: IR.Expression, source: IR.Expression): Seq[IR.Op] = {
-    Seq(new IR.Invoke(runtime.join, List(target, source), None))
+    val error = new IR.StringLit("Invalid permissions returned from method call")
+    Seq(new IR.Invoke(runtime.join, List(target, source, error), None))
   }
 }

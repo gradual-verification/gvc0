@@ -9,7 +9,17 @@ object Check {
     check match {
       case fieldAccess: vpr.FieldAccessPredicate =>
         CheckExpression.fromViper(fieldAccess.loc) match {
-          case field: CheckExpression.Field => FieldAccessibilityCheck(field)
+          case field: CheckExpression.Field =>
+            // Determine what check to make
+            fieldAccess.permExp match {
+              case Some(_: vpr.EpsilonPerm) => // any positive amount (epsilon) gets translated into runtime_assertAny check
+                FieldReadCheck(field) // must hold at least perm of this field
+              case perm => // anything else gets turned into runtime_assert check
+                FieldAccessibilityCheck(  // must hold any amount of this field
+                  field,
+                  CheckExpression.fromViperPerm(perm)
+                )
+            }
           case _ =>
             throw new WeaverException(
               s"Invalid field accessibility: $fieldAccess"
@@ -46,18 +56,30 @@ sealed trait PredicatePermissionCheck extends PermissionCheck {
   def arguments: List[CheckExpression]
 }
 
-case class FieldSeparationCheck(field: CheckExpression.Field)
-    extends FieldPermissionCheck
+case class FieldSeparationCheck(
+    field: CheckExpression.Field,
+    permission: Option[(CheckExpression, CheckExpression)] = None
+) extends FieldPermissionCheck
     with SeparationCheck
 {
   override def toString(): String = s"sep($field)"
 }
 
-case class FieldAccessibilityCheck(field: CheckExpression.Field)
-    extends FieldPermissionCheck
+case class FieldAccessibilityCheck(
+    field: CheckExpression.Field,
+    permission: Option[(CheckExpression, CheckExpression)] = None
+) extends FieldPermissionCheck
     with AccessibilityCheck
 {
   override def toString() = s"acc($field)"
+}
+
+case class FieldReadCheck(
+    field: CheckExpression.Field
+) extends FieldPermissionCheck
+    with AccessibilityCheck
+{
+  override def toString() = s"acc($field, _)"
 }
 
 case class PredicateSeparationCheck(
@@ -295,6 +317,19 @@ object CheckExpression {
     def guard = None
     override def toString() = "\\result"
   }
+
+  // Handle checks from Silicon, taking the perm amount silicon reported into a num/denom a weaver can use
+  // Converts a Viper permission amount (as found on `vpr.FieldAccessPredicate.permExp`)
+  // into a numerator/denominator pair of check expressions. `None` (or full
+  // permission) continues to mean full permission (1/1).
+  def fromViperPerm(permission: Option[vpr.Exp]): Option[(Expr, Expr)] =
+    permission match {
+      case None                 => None // means 1 / 1
+      case Some(_: vpr.FullPerm) => None
+      case Some(vpr.FractionalPerm(n, d)) => Some((fromViper(n), fromViper(d)))
+      case Some(p) =>
+        throw new WeaverException(s"Unsupported permission expression: $p")
+    }
 
   def irValue(value: IR.Expression): Expr = {
     value match {

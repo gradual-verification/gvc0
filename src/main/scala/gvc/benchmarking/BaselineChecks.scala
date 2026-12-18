@@ -136,6 +136,7 @@ class BaselineChecks(
       assert.insertBefore(checkFraming(assert.value, perms))
     }
 
+    // Write to a local variable
     case assign: IR.Assign => {
       assign.insertBefore(
         checkFraming(assign.value, perms) ++
@@ -143,9 +144,10 @@ class BaselineChecks(
       )
     }
 
+    // IR statement that writes to a field (heap access)
     case assign: IR.AssignMember => {
       assign.insertBefore(
-        checkFraming(assign.member, perms) ++
+        checkWrite(assign.member, perms) ++
         checkFraming(assign.value, perms)
       )
     }
@@ -252,6 +254,15 @@ class BaselineChecks(
     }
   }
 
+  def checkWrite(member: IR.Member, perms: IR.Expression): Seq[IR.Op] =
+    member match {
+      case field: IR.FieldMember if checkFraming =>
+        // Ensure writes have full permission
+        impl.translateFieldPermission(field, List(AssertMode(perms)), ValueContext)
+      case _ =>
+        checkFraming(member, perms)
+    }
+
   def checkFraming(
     expr: IR.Expression,
     perms: IR.Expression,
@@ -279,7 +290,8 @@ class BaselineChecks(
         case _: IR.Var | _: IR.Literal | _: IR.Result =>
           Seq.empty
         case field: IR.FieldMember =>
-          impl.translateFieldPermission(field, List(AssertMode(perms)), context)
+          // Check that reads have any permission with assertAny check
+          impl.translateFieldAccessibility(field, perms, context)
         case expr =>
           throw new WeaverException(
             "Unexpected expression '" + IRPrinter.print(expr) + "'")

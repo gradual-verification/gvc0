@@ -121,10 +121,23 @@ object IRPrinter {
         case IR.BinaryOp.GreaterOrEqual => (" >= ", Precedence.Inequality)
       }
 
+      val rightRegroupsSafely = binary.right match {
+        case right: IR.Binary =>
+          // is inside operator the same as outside operator?
+          // and is binary operator commutative
+          right.operator == binary.operator && associativeOps.contains(binary.operator)
+        case _ => false
+      }
+      // if safe, then keep precedence. Otherwise, subtract 1, which binds the numbers tighter
+      // parentheses added if child precendence > the limit
+      // so for a - b * c, b and c are right child and will have same precdence as the outside, so no parentheses
+      // but for b - c, this child's precedence is 3 which is greater than outside (2) so they get paratheses
+      val rightPrecedence = if (rightRegroupsSafely) opPrecedence else opPrecedence - 1
+
       wrapExpr(p, precedence, opPrecedence) {
         printExpr(p, binary.left, opPrecedence)
         p.print(sep)
-        printExpr(p, binary.right, opPrecedence)
+        printExpr(p, binary.right, rightPrecedence)
       }
     }
 
@@ -163,6 +176,10 @@ object IRPrinter {
       action(value)
     }
   }
+
+  // these operators are commutative
+  private val associativeOps =
+    Set(IR.BinaryOp.Add, IR.BinaryOp.Multiply, IR.BinaryOp.And, IR.BinaryOp.Or)
 
   def wrapExpr(p: Printer, currentPrecedence: Int, exprPrecedence: Int)(
         action: => Unit
