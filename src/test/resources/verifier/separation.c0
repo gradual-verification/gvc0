@@ -8,7 +8,6 @@ void test(int *x, int *y)
   //@requires ?;
   //@ensures true;
 {
-  // Runtime check should be inserted for both presence and separation of *x and *y
   ensureSeparate(x, y);
 }
 

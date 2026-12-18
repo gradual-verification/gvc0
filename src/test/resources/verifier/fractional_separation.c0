@@ -1,0 +1,32 @@
+struct Test {
+  int value;
+};
+
+void ensureSeparate(struct Test *a, struct Test *b)
+  //@requires acc(a->value, 1/2) && acc(b->value, 1/2);
+  //@ensures true;
+{
+}
+
+void test(struct Test *a, struct Test *b)
+  //@requires ?;
+  //@ensures true;
+{
+  ensureSeparate(a, b);
+}
+
+struct Test* create()
+  //@requires true;
+  //@ensures acc(\result->value);
+{
+  return alloc(struct Test);
+}
+
+int main()
+  //@requires true;
+  //@ensures true;
+{
+  struct Test* shared = create();
+  test(shared, shared);
+  return 0;
+}

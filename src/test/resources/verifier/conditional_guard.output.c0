@@ -30,14 +30,14 @@ int main()
   _instanceCounter = alloc(int);
   _ownedFields = runtime_init();
   test = getTest(_ownedFields, _instanceCounter);
-  runtime_assert(_ownedFields, test == NULL ? -1 : test->_id, 0, "No permission to access 'test->a'");
-  runtime_assert(_ownedFields, test == NULL ? -1 : test->_id, 0, "No permission to access 'test->a'");
+  runtime_assertAny(_ownedFields, test == NULL ? -1 : test->_id, 0, "No permission to access 'test->a'");
+  runtime_assertAny(_ownedFields, test == NULL ? -1 : test->_id, 0, "No permission to access 'test->a'");
   _cond = !(test == NULL) && test->a == 0;
   if (test->a == 0)
   {
     if (_cond)
     {
-      runtime_assert(_ownedFields, test == NULL ? -1 : test->_id, 1, "No permission to access 'test->b'");
+      runtime_assert(_ownedFields, test == NULL ? -1 : test->_id, 1, 1, 1, "No permission to access 'test->b'");
     }
     test->b = 1;
   }

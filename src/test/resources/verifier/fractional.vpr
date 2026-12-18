@@ -1,0 +1,36 @@
+field Test$value: Int
+
+method create() returns ($result: Ref)
+  requires true
+  ensures acc($result.Test$value, write)
+{
+  var _: Ref
+  _ := new(Test$value)
+  $result := _
+}
+
+method main() returns ($result: Int)
+  requires true
+  ensures true
+{
+  var _: Ref
+  _ := create()
+  test(_)
+  $result := 0
+}
+
+method test(t: Ref)
+  requires ? && true
+  ensures true
+{
+  useHalf(t)
+  useHalf(t)
+}
+
+method useHalf(t: Ref)
+  requires acc(t.Test$value, 1 / 2)
+  ensures true
+{
+  var v: Int
+  v := t.Test$value
+}

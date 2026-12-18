@@ -1,0 +1,73 @@
+struct Pair;
+
+struct Pair
+{
+  int a;
+};
+
+void imprecise(struct Pair* p, int n, int d);
+int main();
+void precise(struct Pair* p);
+int readFrac(struct Pair* p, int n, int d);
+int readMixed(struct Pair* p, int k);
+void renamed(struct Pair* q, int x, int n);
+
+void imprecise(struct Pair* p, int n, int d)
+  //@requires ?;
+  //@ensures true;
+{
+  int _ = 0;
+  int _1 = 0;
+  _ = readFrac(p, n, d);
+  _1 = readMixed(p, 4);
+}
+
+int main()
+  //@requires true;
+  //@ensures true;
+{
+  struct Pair* p = NULL;
+  struct Pair* q = NULL;
+  struct Pair* r = NULL;
+  p = alloc(struct Pair);
+  q = alloc(struct Pair);
+  r = alloc(struct Pair);
+  precise(p);
+  imprecise(q, 1, 2);
+  renamed(r, 1, 2);
+  return 0;
+}
+
+void precise(struct Pair* p)
+  //@requires acc(p->a);
+  //@ensures true;
+{
+  int _ = 0;
+  int _1 = 0;
+  _ = readFrac(p, 1, 2);
+  _1 = readMixed(p, 4);
+}
+
+int readFrac(struct Pair* p, int n, int d)
+  //@requires n > 0 && d >= n && acc(p->a, n / d);
+  //@ensures true;
+{
+  return p->a;
+}
+
+int readMixed(struct Pair* p, int k)
+  //@requires k > 1 && acc(p->a, (4 + k) / (k * 4));
+  //@ensures true;
+{
+  return p->a;
+}
+
+void renamed(struct Pair* q, int x, int n)
+  //@requires ?;
+  //@ensures true;
+{
+  int _ = 0;
+  int _1 = 0;
+  _ = readFrac(q, x, n);
+  _1 = readFrac(q, x, n);
+}

@@ -2,11 +2,12 @@
 
 // Use some internal methods for testing
 FieldArray* runtime_find(OwnedFields* fields, int id);
-bool runtime_tryAdd(OwnedFields* fields, int id, int numFields, int fieldIndex);
+bool runtime_tryAdd(OwnedFields* fields, int id, int numFields, int fieldIndex, int permNum, int permDenom);
+bool runtime_tryRemove(OwnedFields* fields, int id, int fieldIndex, int permNum, int permDenom);
 
 bool checkAcc(OwnedFields* fields, int id, int fieldIndex) {
     FieldArray* entry = runtime_find(fields, id);
-    return entry != NULL && entry->contents[fieldIndex];
+    return entry != NULL && entry->permNum[fieldIndex] != 0;
 }
 
 void test_init() {
@@ -34,7 +35,7 @@ void test_addAll() {
     assert(entry->accessible == numFields);
 
     for (int i = 0; i < numFields; i++) {
-        runtime_assert(fields, id, i,
+        runtime_assert(fields, id, i, 1, 1,
             "(addAll) Failed to verify access to the fields of a newly created struct.");
     }
 
@@ -50,12 +51,12 @@ void test_add(){
     int id = 0;
     runtime_addAll(fields_1, id, 4);
 
-    runtime_add(fields_2, id, 4, 2, "add failed (2)");
-    runtime_add(fields_2, id, 4, 3, "add failed (3)");
+    runtime_add(fields_2, id, 4, 2, 1, 1, "add failed (2)");
+    runtime_add(fields_2, id, 4, 3, 1, 1, "add failed (3)");
 
     // Has the fields we added
-    runtime_assert(fields_2, id, 2, "assert failed (2)");
-    runtime_assert(fields_2, id, 3, "assert failed (3)");
+    runtime_assert(fields_2, id, 2, 1, 1, "assert failed (2)");
+    runtime_assert(fields_2, id, 3, 1, 1, "assert failed (3)");
 
     // Doesn't have another field
     assert(!checkAcc(fields_2, id, 1));
@@ -73,10 +74,10 @@ void test_remove() {
     runtime_addAll(fields, 1, numFields);
     runtime_addAll(fields, 2, numFields);
 
-    runtime_remove(fields, 0, 0, "remove failed (0.0)");
-    runtime_remove(fields, 0, 1, "remove failed (0.1)");
-    runtime_remove(fields, 1, 1, "remove failed (1.1)");
-    runtime_remove(fields, 2, 0, "remove failed (2.0)");
+    runtime_remove(fields, 0, 0, 1, 1, "remove failed (0.0)");
+    runtime_remove(fields, 0, 1, 1, 1, "remove failed (0.1)");
+    runtime_remove(fields, 1, 1, 1, 1, "remove failed (1.1)");
+    runtime_remove(fields, 2, 0, 1, 1, "remove failed (2.0)");
 
     assert(!checkAcc(fields, 0, 0));
     assert(!checkAcc(fields, 0, 1));
@@ -95,7 +96,7 @@ void test_resizing() {
 
     int numFields = 5;
     for (int id = 0; id < 1024; id++) {
-        runtime_add(fields, id, numFields, id % numFields, "add failed");
+        runtime_add(fields, id, numFields, id % numFields, 1, 1, "add failed");
     }
 
     for (int id = 0; id < 1024; id++) {
@@ -130,8 +131,8 @@ void test_resizingRemove() {
 
     // Remove all (both) fields from the first 1000 records
     for (int i = 0; i < 1000; i++) {
-        runtime_remove(fields, i, 0, "remove failed (0)");
-        runtime_remove(fields, i, 1, "remove failed (1)");
+        runtime_remove(fields, i, 0, 1, 1, "remove failed (0)");
+        runtime_remove(fields, i, 1, 1, 1, "remove failed (1)");
     }
 
     assert(fields->length == 1023); // Unused records are included in length
@@ -176,18 +177,18 @@ void test_join() {
     for (int i = 0; i < num_items; i++) {
         if (i % 2 == 0) {
             // Even IDs: field 0 added to source, 1 added to target
-            runtime_add(source, i, num_fields, 0, "add failed");
-            runtime_add(target, i, num_fields, 1, "add failed");
+            runtime_add(source, i, num_fields, 0, 1, 1, "add failed");
+            runtime_add(target, i, num_fields, 1, 1, 1, "add failed");
         } else {
             // Odd IDs: fields 0 & 2 added to source, 1 & 3 added to target
-            runtime_add(source, i, num_fields, 0, "add failed");
-            runtime_add(source, i, num_fields, 2, "add failed");
-            runtime_add(target, i, num_fields, 1, "add failed");
-            runtime_add(target, i, num_fields, 3, "add failed");
+            runtime_add(source, i, num_fields, 0, 1, 1, "add failed");
+            runtime_add(source, i, num_fields, 2, 1, 1, "add failed");
+            runtime_add(target, i, num_fields, 1, 1, 1, "add failed");
+            runtime_add(target, i, num_fields, 3, 1, 1, "add failed");
         }
     }
 
-    runtime_join(target, source);
+    runtime_join(target, source, "join failed");
     
     for (int i = 0; i < num_items; i++) {
         if (i % 2 == 0) {
@@ -218,14 +219,14 @@ void test_joinLarger() {
 
     // Target has field 0 for IDs 0-19
     for (int i = 0; i < 20; i++) {
-        runtime_add(target, i, numFields, 0, "add failed (0)");
+        runtime_add(target, i, numFields, 0, 1, 1, "add failed (0)");
     }
     // Source has field 1 for IDs 0-999
     for (int i = 0; i < 1000; i++) {
-        runtime_add(source, i, numFields, 1, "add failed (1)");
+        runtime_add(source, i, numFields, 1, 1, 1, "add failed (1)");
     }
 
-    runtime_join(target, source);
+    runtime_join(target, source, "join failed");
 
     for (int i = 0; i < 1000; i++) {
         if (i < 20) assert(checkAcc(target, i, 0));
@@ -261,12 +262,12 @@ void test_ensureSeparate() {
     runtime_addAll(fields, id, numFields);
 
     for (int i = 0; i < numFields; i++) {
-       assert(!runtime_tryAdd(fields, id, numFields, i));
+       assert(!runtime_tryAdd(fields, id, numFields, i, 1, 1));
     }
 
     id = 1;
     for (int i = 0; i < numFields; i++) {
-        assert(runtime_tryAdd(fields, id, numFields, i));
+        assert(runtime_tryAdd(fields, id, numFields, i, 1, 1));
     }
 
     // Add a bunch of items to force rehashing
@@ -279,9 +280,66 @@ void test_ensureSeparate() {
     // from 0 to `id`. Check that none of these fields can be re-added.
     for (int i = 0; i < id; i++) {
         for (int f = 0; f < numFields; f++) {
-            assert(!runtime_tryAdd(fields, i, numFields, f));
+            assert(!runtime_tryAdd(fields, i, numFields, f, 1, 1));
         }
     }
+
+    println("PASS");
+}
+
+void test_fractional() {
+    print("test_fractional: ");
+
+    OwnedFields* fields = runtime_init();
+
+    int id = 0;
+    int numFields = 2;
+
+    // Adding two halves should succeed and reach exactly full permission
+    assert(runtime_tryAdd(fields, id, numFields, 0, 1, 2));
+    assert(runtime_tryAdd(fields, id, numFields, 0, 1, 2));
+    runtime_assert(fields, id, 0, 1, 1, "should hold full permission after adding two halves");
+
+    // Adding any further permission should fail now that the field is full
+    assert(!runtime_tryAdd(fields, id, numFields, 0, 1, 100));
+
+    // Remove a third, leaving exactly two thirds
+    assert(runtime_tryRemove(fields, id, 0, 1, 3));
+    runtime_assert(fields, id, 0, 2, 3, "should hold exactly 2/3 after removing 1/3 from full");
+
+    // Removing more than is held should fail without modifying anything
+    assert(!runtime_tryRemove(fields, id, 0, 1, 1));
+    runtime_assert(fields, id, 0, 2, 3, "held amount should be unchanged after a failed removal");
+
+    // A different field on the same id starts with no permission at all
+    assert(!checkAcc(fields, id, 1));
+    assert(!runtime_tryRemove(fields, id, 1, 1, 4));
+
+    println("PASS");
+}
+
+// Tests that joining sums fractional permissions field-by-field, rather than
+// treating permission as a simple boolean.
+void test_fractionalJoin() {
+    print("test_fractionalJoin: ");
+
+    int numFields = 1;
+    int id = 0;
+
+    OwnedFields* target = runtime_init();
+    OwnedFields* source = runtime_init();
+
+    assert(runtime_tryAdd(target, id, numFields, 0, 1, 3));
+    assert(runtime_tryAdd(source, id, numFields, 0, 1, 3));
+
+    runtime_join(target, source, "join failed");
+    runtime_assert(target, id, 0, 2, 3, "should hold 2/3 after joining two disjoint thirds");
+
+    // Join again with a fresh 1/3 to reach exactly full permission
+    OwnedFields* moreSource = runtime_init();
+    assert(runtime_tryAdd(moreSource, id, numFields, 0, 1, 3));
+    runtime_join(target, moreSource, "join failed");
+    runtime_assert(target, id, 0, 1, 1, "should hold full permission after joining the final third");
 
     println("PASS");
 }
@@ -297,6 +355,8 @@ int main() {
     test_joinLarger();
     test_missing();
     test_ensureSeparate();
+    test_fractional();
+    test_fractionalJoin();
 
     println("All runtime tests passed");
     return 0;

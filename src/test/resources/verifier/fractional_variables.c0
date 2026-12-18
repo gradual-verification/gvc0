@@ -1,0 +1,54 @@
+struct Pair {
+  int a;
+};
+
+int readFrac(struct Pair *p, int n, int d)
+  //@requires n > 0 && d >= n && acc(p->a, n/d);
+  //@ensures true;
+{
+  return p->a;
+}
+
+int readMixed(struct Pair *p, int k)
+  //@requires k > 1 && acc(p->a, 1/k + 1/4);
+  //@ensures true;
+{
+  return p->a;
+}
+
+void precise(struct Pair *p)
+  //@requires acc(p->a);
+  //@ensures true;
+{
+  readFrac(p, 1, 2);
+  readMixed(p, 4);
+}
+
+void imprecise(struct Pair *p, int n, int d)
+  //@requires ?;
+  //@ensures true;
+{
+  readFrac(p, n, d);
+  readMixed(p, 4);
+}
+
+void renamed(struct Pair *q, int x, int n)
+  //@requires ?;
+  //@ensures true;
+{
+  readFrac(q, x, n);
+  readFrac(q, x, n);
+}
+
+int main()
+  //@requires true;
+  //@ensures true;
+{
+  struct Pair *p = alloc(struct Pair);
+  struct Pair *q = alloc(struct Pair);
+  struct Pair *r = alloc(struct Pair);
+  precise(p);
+  imprecise(q, 1, 2);
+  renamed(r, 1, 2);
+  return 0;
+}

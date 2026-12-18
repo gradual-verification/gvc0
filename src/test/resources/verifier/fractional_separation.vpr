@@ -1,0 +1,33 @@
+field Test$value: Int
+
+method create() returns ($result: Ref)
+  requires true
+  ensures acc($result.Test$value, write)
+{
+  var _: Ref
+  _ := new(Test$value)
+  $result := _
+}
+
+method ensureSeparate(a: Ref, b: Ref)
+  requires acc(a.Test$value, 1 / 2) && acc(b.Test$value, 1 / 2)
+  ensures true
+{
+}
+
+method main() returns ($result: Int)
+  requires true
+  ensures true
+{
+  var shared: Ref
+  shared := create()
+  test(shared, shared)
+  $result := 0
+}
+
+method test(a: Ref, b: Ref)
+  requires ? && true
+  ensures true
+{
+  ensureSeparate(a, b)
+}

@@ -35,19 +35,19 @@ struct Outer* createOuter(struct OwnedFields* _ownedFields, int* _instanceCounte
   outer->_id = *_instanceCounter;
   *_instanceCounter = *_instanceCounter + 1;
   runtime_addAll(_tempFields, outer->_id, 1);
-  runtime_assert(_tempFields, outer == NULL ? -1 : outer->_id, 0, "No permission to access 'outer->inner'");
+  runtime_assert(_tempFields, outer == NULL ? -1 : outer->_id, 0, 1, 1, "No permission to access 'outer->inner'");
   outer->inner = inner;
-  runtime_assert(_tempFields, outer == NULL ? -1 : outer->_id, 0, "No permission to access 'outer->inner'");
-  runtime_assert(_tempFields, outer->inner == NULL ? -1 : outer->inner->_id, 0, "No permission to access 'outer->inner->value'");
-  runtime_join(_ownedFields, _tempFields);
+  runtime_assertAny(_tempFields, outer == NULL ? -1 : outer->_id, 0, "No permission to access 'outer->inner'");
+  runtime_assert(_tempFields, outer->inner == NULL ? -1 : outer->inner->_id, 0, 1, 1, "No permission to access 'outer->inner->value'");
+  runtime_join(_ownedFields, _tempFields, "Invalid permissions returned from method call");
   return outer;
 }
 
 int getValue(struct Outer* outer, struct OwnedFields* _ownedFields, int* _instanceCounter)
 {
-  runtime_assert(_ownedFields, outer == NULL ? -1 : outer->_id, 0, "No permission to access 'outer->inner'");
-  runtime_assert(_ownedFields, outer->inner == NULL ? -1 : outer->inner->_id, 0, "No permission to access 'outer->inner->value'");
-  runtime_assert(_ownedFields, outer->inner == NULL ? -1 : outer->inner->_id, 0, "No permission to access 'outer->inner->value'");
+  runtime_assertAny(_ownedFields, outer == NULL ? -1 : outer->_id, 0, "No permission to access 'outer->inner'");
+  runtime_assert(_ownedFields, outer->inner == NULL ? -1 : outer->inner->_id, 0, 1, 1, "No permission to access 'outer->inner->value'");
+  runtime_assertAny(_ownedFields, outer->inner == NULL ? -1 : outer->inner->_id, 0, "No permission to access 'outer->inner->value'");
   return outer->inner->value;
 }
 
@@ -56,11 +56,11 @@ int getValueSafe(struct Outer* outer, struct OwnedFields* _ownedFields, int* _in
   int result = 0;
   if (outer != NULL)
   {
-    runtime_assert(_ownedFields, outer == NULL ? -1 : outer->_id, 0, "No permission to access 'outer->inner'");
+    runtime_assertAny(_ownedFields, outer == NULL ? -1 : outer->_id, 0, "No permission to access 'outer->inner'");
   }
   if (outer != NULL && outer->inner != NULL)
   {
-    runtime_assert(_ownedFields, outer->inner == NULL ? -1 : outer->inner->_id, 0, "No permission to access 'outer->inner->value'");
+    runtime_assertAny(_ownedFields, outer->inner == NULL ? -1 : outer->inner->_id, 0, "No permission to access 'outer->inner->value'");
     result = outer->inner->value;
   }
   else
@@ -74,17 +74,17 @@ int getValueStatic(struct Outer* outer, struct OwnedFields* _ownedFields, int* _
 {
   struct OwnedFields* _tempFields = NULL;
   _tempFields = runtime_init();
-  runtime_assert(_ownedFields, outer == NULL ? -1 : outer->_id, 0, "No permission to access 'outer->inner'");
-  runtime_remove(_ownedFields, outer == NULL ? -1 : outer->_id, 0, "No permission to access 'outer->inner'");
-  runtime_add(_tempFields, outer == NULL ? -1 : outer->_id, 1, 0, "Invalid aliasing - 'outer->inner' overlaps with existing permission");
-  runtime_assert(_ownedFields, outer->inner == NULL ? -1 : outer->inner->_id, 0, "No permission to access 'outer->inner->value'");
-  runtime_remove(_ownedFields, outer->inner == NULL ? -1 : outer->inner->_id, 0, "No permission to access 'outer->inner->value'");
-  runtime_add(_tempFields, outer->inner == NULL ? -1 : outer->inner->_id, 1, 0, "Invalid aliasing - 'outer->inner->value' overlaps with existing permission");
-  runtime_assert(_tempFields, outer->inner == NULL ? -1 : outer->inner->_id, 0, "No permission to access 'outer->inner->value'");
-  runtime_assert(_tempFields, outer == NULL ? -1 : outer->_id, 0, "No permission to access 'outer->inner'");
-  runtime_add(_ownedFields, outer == NULL ? -1 : outer->_id, 1, 0, "Invalid aliasing - 'outer->inner' overlaps with existing permission");
-  runtime_assert(_tempFields, outer->inner == NULL ? -1 : outer->inner->_id, 0, "No permission to access 'outer->inner->value'");
-  runtime_add(_ownedFields, outer->inner == NULL ? -1 : outer->inner->_id, 1, 0, "Invalid aliasing - 'outer->inner->value' overlaps with existing permission");
+  runtime_assert(_ownedFields, outer == NULL ? -1 : outer->_id, 0, 1, 1, "No permission to access 'outer->inner'");
+  runtime_remove(_ownedFields, outer == NULL ? -1 : outer->_id, 0, 1, 1, "No permission to access 'outer->inner'");
+  runtime_add(_tempFields, outer == NULL ? -1 : outer->_id, 1, 0, 1, 1, "Invalid aliasing - 'outer->inner' overlaps with existing permission");
+  runtime_assert(_ownedFields, outer->inner == NULL ? -1 : outer->inner->_id, 0, 1, 1, "No permission to access 'outer->inner->value'");
+  runtime_remove(_ownedFields, outer->inner == NULL ? -1 : outer->inner->_id, 0, 1, 1, "No permission to access 'outer->inner->value'");
+  runtime_add(_tempFields, outer->inner == NULL ? -1 : outer->inner->_id, 1, 0, 1, 1, "Invalid aliasing - 'outer->inner->value' overlaps with existing permission");
+  runtime_assertAny(_tempFields, outer->inner == NULL ? -1 : outer->inner->_id, 0, "No permission to access 'outer->inner->value'");
+  runtime_assert(_tempFields, outer == NULL ? -1 : outer->_id, 0, 1, 1, "No permission to access 'outer->inner'");
+  runtime_add(_ownedFields, outer == NULL ? -1 : outer->_id, 1, 0, 1, 1, "Invalid aliasing - 'outer->inner' overlaps with existing permission");
+  runtime_assert(_tempFields, outer->inner == NULL ? -1 : outer->inner->_id, 0, 1, 1, "No permission to access 'outer->inner->value'");
+  runtime_add(_ownedFields, outer->inner == NULL ? -1 : outer->inner->_id, 1, 0, 1, 1, "Invalid aliasing - 'outer->inner->value' overlaps with existing permission");
   return outer->inner->value;
 }
 

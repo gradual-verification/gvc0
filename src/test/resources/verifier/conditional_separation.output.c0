@@ -62,18 +62,18 @@ int main()
   a = createNested(_ownedFields, _instanceCounter);
   b = create(_ownedFields, _instanceCounter);
   _tempFields = runtime_init();
-  runtime_assert(_ownedFields, a == NULL ? -1 : a->_id, 0, "No permission to access 'a->value'");
+  runtime_assertAny(_ownedFields, a == NULL ? -1 : a->_id, 0, "No permission to access 'a->value'");
   if (v == 1)
   {
-    runtime_assert(_ownedFields, b == NULL ? -1 : b->_id, 0, "No permission to access 'b->value'");
+    runtime_assert(_ownedFields, b == NULL ? -1 : b->_id, 0, 1, 1, "No permission to access 'b->value'");
   }
-  runtime_assert(_ownedFields, a->value == NULL ? -1 : a->value->_id, 0, "No permission to access 'a->value->value'");
+  runtime_assert(_ownedFields, a->value == NULL ? -1 : a->value->_id, 0, 1, 1, "No permission to access 'a->value->value'");
   assert(!(a->value == NULL));
-  runtime_add(_tempFields, a->value == NULL ? -1 : a->value->_id, 1, 0, "Invalid aliasing - 'a->value->value' overlaps with existing permission");
+  runtime_add(_tempFields, a->value == NULL ? -1 : a->value->_id, 1, 0, 1, 1, "Invalid aliasing - 'a->value->value' overlaps with existing permission");
   if (v == 1)
   {
     assert(!(b == NULL));
-    runtime_add(_tempFields, b == NULL ? -1 : b->_id, 1, 0, "Invalid aliasing - 'b->value' overlaps with existing permission");
+    runtime_add(_tempFields, b == NULL ? -1 : b->_id, 1, 0, 1, 1, "Invalid aliasing - 'b->value' overlaps with existing permission");
   }
   test(v, a, b, _instanceCounter);
   return 0;

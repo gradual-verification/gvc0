@@ -1,0 +1,45 @@
+struct Pair {
+  int a;
+};
+
+int readSum(struct Pair *p)
+  //@requires acc(p->a, 1/4 + 1/4);
+  //@ensures true;
+{
+  return p->a;
+}
+
+int readProd(struct Pair *p)
+  //@requires acc(p->a, (1/2) * (1/2));
+  //@ensures true;
+{
+  return p->a;
+}
+
+void precise(struct Pair *p)
+  //@requires acc(p->a);
+  //@ensures true;
+{
+  readSum(p);
+  readProd(p);
+  readProd(p);
+}
+
+void imprecise(struct Pair *p)
+  //@requires ?;
+  //@ensures true;
+{
+  readSum(p);
+  readProd(p);
+}
+
+int main()
+  //@requires true;
+  //@ensures true;
+{
+  struct Pair *p = alloc(struct Pair);
+  struct Pair *q = alloc(struct Pair);
+  precise(p);
+  imprecise(q);
+  return 0;
+}

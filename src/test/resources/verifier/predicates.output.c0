@@ -18,19 +18,19 @@ int main();
 
 void add_wrappedAcc(struct Node* node, struct OwnedFields* add_perms)
 {
-  runtime_add(add_perms, node == NULL ? -1 : node->_id, 2, 0, "Invalid aliasing - 'node->value' overlaps with existing permission");
-  runtime_add(add_perms, node == NULL ? -1 : node->_id, 2, 1, "Invalid aliasing - 'node->next' overlaps with existing permission");
+  runtime_add(add_perms, node == NULL ? -1 : node->_id, 2, 0, 1, 1, "Invalid aliasing - 'node->value' overlaps with existing permission");
+  runtime_add(add_perms, node == NULL ? -1 : node->_id, 2, 1, 1, 1, "Invalid aliasing - 'node->next' overlaps with existing permission");
 }
 
 void assert_wrappedAcc(struct Node* node, struct OwnedFields* assert_perms)
 {
-  runtime_assert(assert_perms, node == NULL ? -1 : node->_id, 0, "No permission to access 'node->value'");
-  runtime_assert(assert_perms, node == NULL ? -1 : node->_id, 1, "No permission to access 'node->next'");
+  runtime_assert(assert_perms, node == NULL ? -1 : node->_id, 0, 1, 1, "No permission to access 'node->value'");
+  runtime_assert(assert_perms, node == NULL ? -1 : node->_id, 1, 1, 1, "No permission to access 'node->next'");
 }
 
 int fullyImprecise(struct Node* a, struct OwnedFields* _ownedFields, int* _instanceCounter)
 {
-  runtime_assert(_ownedFields, a == NULL ? -1 : a->_id, 0, "No permission to access 'a->value'");
+  runtime_assertAny(_ownedFields, a == NULL ? -1 : a->_id, 0, "No permission to access 'a->value'");
   return a->value;
 }
 
@@ -55,7 +55,7 @@ int imprecisePostcondition(struct Node* a, int* _instanceCounter)
 
 int imprecisePrecondition(struct Node* a, struct OwnedFields* _ownedFields, int* _instanceCounter)
 {
-  runtime_assert(_ownedFields, a == NULL ? -1 : a->_id, 0, "No permission to access 'a->value'");
+  runtime_assertAny(_ownedFields, a == NULL ? -1 : a->_id, 0, "No permission to access 'a->value'");
   return a->value;
 }
 
