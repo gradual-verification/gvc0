@@ -2,6 +2,8 @@ package gvc.weaver
 import viper.silver.{ast => vpr}
 import gvc.transformer.{IR, IRSilver}
 
+import viper.silver.ast.LocalVarDecl
+
 sealed trait Check
 
 object Check {
@@ -122,6 +124,25 @@ object CheckExpression {
     def guard = and(left.guard, right.guard)
 
     override def toString() = s"($left) $op ($right)"
+  }
+
+  sealed trait Quant extends Expr {
+    def op: IR.QuantifierOp.Op
+    //assume the variable is an Int
+    val vartype: IR.Type = IR.IntType
+    val varname: String
+    val lower: Expr
+    val upper: Expr
+    val body: Expr
+
+    def toIR(p: IR.Program, m: IR.Method, r: Option[IR.Expression]): IR.Quantified = new IR.Quantified(op, vartype, varname, lower.toIR(p, m, r), upper.toIR(p, m, r), body.toIR(p, m, r))
+
+    def guard: Option[CheckExpression] = None
+    // I need to loop through the body for all the different values of the variable to compute the guard
+  }
+
+  case class ForAll(varname: String, lower: Expr, upper: Expr, body: Expr) extends Quant {
+    def op = IR.QuantifierOp.Forall
   }
 
   case class And(left: Expr, right: Expr) extends Binary {
@@ -387,6 +408,31 @@ object CheckExpression {
             Field(root, structName, fieldName)
           }
         }
+      }
+
+      case forall: vpr.Forall => {
+        //quantifier op is covered
+        //assume var type is int for now
+        val variable: String = forall.variables.headOption match {
+          case Some(LocalVarDecl(a, _)) => a
+          case _ => "_default"
+        }
+
+        val lower: Expr = forall.lower.headOption match {
+          case None => IntLit(0)
+          case Some(a) => fromViper(a)
+        }
+
+        val upper: Expr = forall.upper.headOption match {
+          case None => IntLit(0)
+          case Some(a) => fromViper(a)
+        }
+
+        val body = forall.exp
+
+        //fromViper(lower) and fromViper(upper) should theoretically resolve to become an Int Literal in the CO AST
+        //I'm not super confident that fromViper(body) can decode the body without more information about the variable name
+        ForAll(variable, lower, upper, fromViper(body))
       }
 
       case v: vpr.LocalVar =>
