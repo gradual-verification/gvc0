@@ -84,9 +84,15 @@ object SeparationChecks {
       case acc: IR.Accessibility =>
         CheckExpression.irValue(context.convert(acc.member)) match {
           case f: CheckExpression.Field => {
+            val permission =
+              CheckImplementation
+                .splitPermission(acc.permission.map(context.convert))
+                .map { case (num, den) => (CheckExpression.irValue(num), CheckExpression.irValue(den)) }
             checks += RuntimeCheck(
               loc,
-              FieldSeparationCheck(f),
+              // Runtime knows how much is held but it needs to know how much spec asks for 
+              // which we will pass through as the permission
+              FieldSeparationCheck(f, permission),
               cond.map(ImmediateCondition)
             )
           }
